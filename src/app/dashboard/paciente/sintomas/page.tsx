@@ -16,6 +16,7 @@ import { symptoms } from "@/lib/api"
 import type { SymptomResponse } from "@/lib/api"
 import { isPatientUser } from "@/types/organization"
 import { Search, Plus, Activity, AlertTriangle, Clock, Calendar } from "lucide-react"
+import { formatLocalDate, formatSymptomSeverity, parseLocalDate } from "@/lib/utils"
 
 export default function SymptomsPage() {
   const { user } = useAuthContext()
@@ -39,7 +40,7 @@ export default function SymptomsPage() {
         const data = await symptoms.getAll(patientProfileId)
         
         // Sort by occurrence date (most recent first)
-        data.sort((a, b) => new Date(b.occurrenceDate).getTime() - new Date(a.occurrenceDate).getTime())
+        data.sort((a, b) => parseLocalDate(b.occurrenceDate).getTime() - parseLocalDate(a.occurrenceDate).getTime())
         
         setSymptomsList(data)
       } catch (err) {
@@ -97,44 +98,36 @@ export default function SymptomsPage() {
   }, [symptomsList, searchTerm, severityFilter, dateFilter])
 
   const getSeverityColor = (severity: string) => {
-    switch (severity?.toLowerCase()) {
-      case 'crítico':
-        return 'bg-secondary/20 text-secondary-foreground border-secondary/30'
-      case 'severo':
-        return 'bg-secondary/10 text-secondary-foreground border-secondary/20'
-      case 'moderado':
-        return 'bg-primary/20 text-primary-foreground border-primary/30'
-      case 'leve':
-        return 'bg-primary/10 text-primary-foreground border-primary/20'
+    switch (severity?.toUpperCase()) {
+      case 'CRÍTICO':
+      case 'CRITICO':
+      case 'CRITICAL':
+        return 'bg-red-100 text-red-800 border-red-300'
+      case 'SEVERO':
+      case 'SEVERA':
+      case 'SEVERE':
+        return 'bg-rose-100 text-rose-800 border-rose-300'
+      case 'MODERADO':
+      case 'MODERADA':
+      case 'MODERATE':
+        return 'bg-amber-100 text-amber-800 border-amber-300'
+      case 'LEVE':
+      case 'MILD':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300'
       default:
-        return 'bg-muted text-muted-foreground border-muted'
+        return 'bg-muted text-muted-foreground border-border'
     }
   }
 
-  const getSeverityText = (severity: string) => {
-    switch (severity?.toLowerCase()) {
-      case 'crítico':
-        return 'Crítico'
-      case 'severo':
-        return 'Severo'
-      case 'moderado':
-        return 'Moderado'
-      case 'leve':
-        return 'Leve'
-      default:
-        return severity || 'N/A'
-    }
-  }
+  const getSeverityText = (severity: string) => formatSymptomSeverity(severity)
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return date.toLocaleDateString('es-ES', {
+  const formatDate = (dateString: string) =>
+    formatLocalDate(dateString, {
       weekday: 'short',
       year: 'numeric',
       month: 'short',
       day: 'numeric'
     })
-  }
 
   const formatTime = (timeString: string) => {
     const time = new Date(`2000-01-01T${timeString}`)
@@ -207,7 +200,9 @@ export default function SymptomsPage() {
                   Atención Médica Requerida
                 </CardTitle>
                 <CardDescription className="text-destructive font-semibold text-base mt-1">
-                  Tienes {criticalSymptoms.length} síntoma(s) que requieren atención médica inmediata
+                  {criticalSymptoms.length === 1
+                    ? "Tienes 1 síntoma que requiere atención médica inmediata"
+                    : `Tienes ${criticalSymptoms.length} síntomas que requieren atención médica inmediata`}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6">

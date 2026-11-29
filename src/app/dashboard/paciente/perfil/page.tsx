@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Loading } from "@/components/loading"
 import { useAuthContext } from "@/contexts/auth-context"
+import { appointments, treatments } from "@/lib/api"
 import type { PatientProfileResponse } from "@/lib/api"
 import { isPatientUser } from "@/types/organization"
 import { 
@@ -27,6 +28,10 @@ import {
 export default function PacientePerfilPage() {
   const { user } = useAuthContext()
   const [patientData, setPatientData] = useState<PatientProfileResponse | null>(null)
+  const [stats, setStats] = useState<{ activeTreatments: number; upcomingAppointments: number }>({
+    activeTreatments: 0,
+    upcomingAppointments: 0,
+  })
   const [isEditing, setIsEditing] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -39,8 +44,24 @@ export default function PacientePerfilPage() {
 
       try {
         setIsLoading(true)
-        // Use the patient profile from auth context
-        setPatientData(user.profile as PatientProfileResponse)
+        const profile = user.profile as PatientProfileResponse
+        setPatientData(profile)
+
+        const [currentTreatment, patientAppointments] = await Promise.all([
+          treatments.getPatientCurrent(profile.id).catch(() => null),
+          profile.accountProfileId
+            ? appointments.getPatientAppointments(profile.accountProfileId).catch(() => [])
+            : Promise.resolve([]),
+        ])
+
+        setStats({
+          activeTreatments: profile.activeTreatments ?? (currentTreatment ? 1 : 0),
+          upcomingAppointments:
+            profile.upcomingAppointments ??
+            patientAppointments.filter(
+              (apt) => !["CANCELLED", "CANCELADA", "COMPLETED", "COMPLETADA"].includes(apt.status?.toUpperCase() ?? "")
+            ).length,
+        })
       } catch (err) {
         console.error('Error loading patient profile:', err)
         setError('Error al cargar el perfil')
@@ -366,12 +387,12 @@ export default function PacientePerfilPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="text-center p-6 border-2 border-primary/20 rounded-xl bg-muted/50 hover:border-primary/40 hover:shadow-md transition-all relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-12 -mt-12"></div>
-                  <p className="text-4xl font-bold text-primary mb-2 relative z-10">{patientData.activeTreatments}</p>
+                  <p className="text-4xl font-bold text-primary mb-2 relative z-10">{stats.activeTreatments}</p>
                   <p className="text-sm text-muted-foreground font-semibold relative z-10">Tratamientos Activos</p>
                 </div>
                 <div className="text-center p-6 border-2 border-secondary/20 rounded-xl bg-muted/50 hover:border-secondary/40 hover:shadow-md transition-all relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-24 h-24 bg-secondary/5 rounded-full -mr-12 -mt-12"></div>
-                  <p className="text-4xl font-bold text-secondary mb-2 relative z-10">{patientData.upcomingAppointments}</p>
+                  <p className="text-4xl font-bold text-secondary mb-2 relative z-10">{stats.upcomingAppointments}</p>
                   <p className="text-sm text-muted-foreground font-semibold relative z-10">Citas Próximas</p>
                 </div>
               </div>

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { DashboardLayout } from '@/components/dashboard-layout'
 import { Loading } from '@/components/loading'
 import { Users, Stethoscope, Activity, Plus, UserPlus } from 'lucide-react'
+import { pluralize } from '@/lib/utils'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -100,7 +101,7 @@ export default function OrganizationDashboardPage() {
             <div className="text-3xl font-bold text-foreground mb-1">{dashboard.totalDoctors}</div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-              {dashboard.activeDoctors} activos
+              {dashboard.activeDoctors} {pluralize(dashboard.activeDoctors, 'activo', 'activos')}
             </p>
           </CardContent>
         </Card>
@@ -117,7 +118,7 @@ export default function OrganizationDashboardPage() {
             <div className="text-3xl font-bold text-foreground mb-1">{dashboard.totalPatients}</div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-              {dashboard.activePatients} activos
+              {dashboard.activePatients} {pluralize(dashboard.activePatients, 'activo', 'activos')}
             </p>
           </CardContent>
         </Card>
@@ -134,7 +135,7 @@ export default function OrganizationDashboardPage() {
             <div className="text-3xl font-bold text-foreground mb-1">{dashboard.totalAppointments}</div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
-              {dashboard.upcomingAppointments} próximas
+              {dashboard.upcomingAppointments} {pluralize(dashboard.upcomingAppointments, 'próxima', 'próximas')}
             </p>
           </CardContent>
         </Card>

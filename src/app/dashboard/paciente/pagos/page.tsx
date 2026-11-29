@@ -84,11 +84,11 @@ function PaymentMethods() {
   const available = process.env.NEXT_PUBLIC_STRIPE_SANDBOX_ENABLED === "true" && enabled !== false
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
+    <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Métodos de pago</h1>
-          {available && <p className="text-sm text-muted-foreground">Modo de prueba de Stripe. Usa únicamente tarjetas ficticias.</p>}
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Métodos de pago</h1>
+          {available && <p className="text-sm text-muted-foreground">Administra tus tarjetas guardadas para pagos de consultas.</p>}
         </div>
         {available && enabled && (
           <Button type="button" onClick={addCard} disabled={starting}>

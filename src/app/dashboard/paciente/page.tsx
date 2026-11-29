@@ -1,6 +1,10 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
+import { symptoms } from "@/lib/api"
+import type { SymptomResponse } from "@/lib/api"
+import { formatAppointmentType, formatLocalDate, formatSymptomSeverity, parseLocalDate, pluralize } from "@/lib/utils"
 import { AuthGuard } from "@/components/auth-guard-updated"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { Button } from "@/components/ui/button"
@@ -34,6 +38,26 @@ export default function PacienteDashboard() {
   const deviceNotLinked = vitalsError?.status === 404 && vitalsError.message === "No devices claimed by this patient"
 
   const { dashboard, isLoading, error, refetch } = usePatientDashboard(patientProfileId)
+  const [fallbackSymptoms, setFallbackSymptoms] = useState<SymptomResponse[] | null>(null)
+
+  useEffect(() => {
+    if (!patientProfileId || !dashboard || dashboard.recentSymptoms.length > 0) {
+      return
+    }
+    let cancelled = false
+    symptoms.getAll(patientProfileId)
+      .then((all) => {
+        if (cancelled) return
+        const weekAgo = new Date()
+        weekAgo.setDate(weekAgo.getDate() - 7)
+        const recent = all
+          .filter((s) => parseLocalDate(s.occurrenceDate) >= weekAgo)
+          .sort((a, b) => parseLocalDate(b.occurrenceDate).getTime() - parseLocalDate(a.occurrenceDate).getTime())
+        setFallbackSymptoms(recent)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [patientProfileId, dashboard])
 
   if (isLoading) {
     return (
@@ -69,34 +93,32 @@ export default function PacienteDashboard() {
   const getSeverityColor = (severity: string) => {
     switch (severity?.toUpperCase()) {
       case 'CRITICAL':
-        return 'bg-secondary/20 text-secondary-foreground border-secondary/30'
+      case 'CRÍTICO':
+      case 'CRITICO':
+        return 'bg-red-50 text-red-700 border-red-200'
       case 'SEVERE':
-        return 'bg-secondary/10 text-secondary-foreground border-secondary/20'
+      case 'SEVERA':
+      case 'SEVERO':
+        return 'bg-orange-50 text-orange-700 border-orange-200'
       case 'MODERATE':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200'
+      case 'MODERADA':
+      case 'MODERADO':
+        return 'bg-amber-50 text-amber-800 border-amber-200'
       case 'MILD':
-        return 'bg-green-100 text-green-800 border-green-200'
+      case 'LEVE':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200'
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200'
+        return 'bg-muted text-muted-foreground border-border'
     }
   }
 
-  const getSeverityText = (severity: string) => {
-    switch (severity?.toUpperCase()) {
-      case 'CRITICAL':
-        return 'Crítico'
-      case 'SEVERE':
-        return 'Severo'
-      case 'MODERATE':
-        return 'Moderado'
-      case 'MILD':
-        return 'Leve'
-      default:
-        return severity || 'N/A'
-    }
-  }
+  const getSeverityText = (severity: string) => formatSymptomSeverity(severity)
 
-  const criticalSymptoms = dashboard.recentSymptoms.filter(s => s.requiresMedicalAttention)
+  const recentSymptoms = dashboard.recentSymptoms.length > 0 ? dashboard.recentSymptoms : (fallbackSymptoms ?? [])
+  const criticalSymptoms = recentSymptoms.filter(
+    (s) => s.requiresMedicalAttention || ['SEVERE', 'SEVERA', 'SEVERO', 'CRITICAL', 'CRÍTICO', 'CRITICO'].includes(s.severity?.toUpperCase() ?? '')
+  )
+  const criticalCount = dashboard.criticalSymptoms > 0 ? dashboard.criticalSymptoms : criticalSymptoms.length
 
   return (
     <AuthGuard requiredRole="PATIENT">
@@ -186,7 +208,7 @@ export default function PacienteDashboard() {
                       <div>
                         <p className="font-bold text-lg">{symptom.symptomName}</p>
                         <p className="text-sm text-muted-foreground font-medium">
-                          {new Date(symptom.occurrenceDate).toLocaleDateString('es-ES')}
+                          {formatLocalDate(symptom.occurrenceDate)}
                         </p>
                       </div>
                       <Badge className={`${getSeverityColor(symptom.severity)} border-2 font-semibold`}>
@@ -221,7 +243,7 @@ export default function PacienteDashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                  Citas programadas
+                  {pluralize(dashboard.upcomingAppointments, "Cita programada", "Citas programadas")}
                 </p>
               </CardContent>
             </Card>
@@ -236,7 +258,7 @@ export default function PacienteDashboard() {
               </CardHeader>
               <CardContent className="relative z-10">
                 <div className="text-3xl font-bold text-foreground mb-1">
-                  {dashboard.recentSymptoms.length}
+                  {recentSymptoms.length}
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
@@ -255,11 +277,11 @@ export default function PacienteDashboard() {
               </CardHeader>
               <CardContent className="relative z-10">
                 <div className="text-3xl font-bold text-destructive mb-1">
-                  {dashboard.criticalSymptoms}
+                  {criticalCount}
                 </div>
                 <p className="text-xs text-destructive font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse"></span>
-                  Requieren atención
+                  {pluralize(criticalCount, "Requiere atención", "Requieren atención")}
                 </p>
               </CardContent>
             </Card>
@@ -276,7 +298,7 @@ export default function PacienteDashboard() {
                   Próximas Citas
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  {dashboard.upcomingAppointmentsList.length} citas programadas
+                  {dashboard.upcomingAppointmentsList.length} {pluralize(dashboard.upcomingAppointmentsList.length, "cita programada", "citas programadas")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6">
@@ -310,7 +332,7 @@ export default function PacienteDashboard() {
                           <div className="flex-1">
                             <p className="font-bold text-lg">{appointment.doctorName}</p>
                             <p className="text-sm text-muted-foreground font-medium">
-                              {appointment.type} • {appointment.durationMinutes} min
+                              {formatAppointmentType(appointment.type)} • {appointment.durationMinutes} min
                             </p>
                           </div>
                         </div>
@@ -354,12 +376,14 @@ export default function PacienteDashboard() {
                   Síntomas Recientes
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  Últimos {dashboard.recentSymptoms.length} síntomas reportados
+                  {recentSymptoms.length === 1
+                    ? "Último síntoma reportado"
+                    : `Últimos ${recentSymptoms.length} síntomas reportados`}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6">
                 <div className="space-y-3">
-                  {dashboard.recentSymptoms.length === 0 ? (
+                  {recentSymptoms.length === 0 ? (
                     <div className="text-center py-12">
                       <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
                         <Heart className="h-8 w-8 text-primary" />
@@ -376,7 +400,7 @@ export default function PacienteDashboard() {
                       </Button>
                     </div>
                   ) : (
-                    dashboard.recentSymptoms.slice(0, 5).map((symptom) => (
+                    recentSymptoms.slice(0, 5).map((symptom) => (
                       <div
                         key={symptom.id}
                         className="flex items-center justify-between p-4 border-2 rounded-xl hover:border-primary/40 hover:shadow-md transition-all bg-card"
@@ -384,7 +408,7 @@ export default function PacienteDashboard() {
                         <div className="flex-1">
                           <p className="font-bold text-lg">{symptom.symptomName}</p>
                           <p className="text-sm text-muted-foreground font-medium">
-                            {new Date(symptom.occurrenceDate).toLocaleDateString('es-ES')} •{' '}
+                            {formatLocalDate(symptom.occurrenceDate)} •{' '}
                             {symptom.occurrenceTime}
                           </p>
                         </div>
@@ -395,7 +419,7 @@ export default function PacienteDashboard() {
                     ))
                   )}
                 </div>
-                {dashboard.recentSymptoms.length > 0 && (
+                {recentSymptoms.length > 0 && (
                   <div className="mt-6">
                     <Button asChild variant="outline" className="w-full hover:bg-primary hover:text-primary-foreground transition-colors border-2">
                       <Link href="/dashboard/paciente/sintomas">
@@ -417,7 +441,7 @@ export default function PacienteDashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <Button asChild variant="outline" className="h-24 flex-col hover:bg-primary hover:text-primary-foreground transition-all border-2 hover:scale-105 hover:shadow-lg">
                   <Link href="/dashboard/paciente/citas">
                     <Calendar className="h-7 w-7 mb-2" />

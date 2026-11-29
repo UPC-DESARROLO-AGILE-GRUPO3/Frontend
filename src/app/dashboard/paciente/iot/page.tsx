@@ -22,7 +22,7 @@ export default function PacienteIotPage() {
               </h1>
             </div>
             <p className="max-w-2xl text-sm text-muted-foreground">
-              Datos recibidos desde Wokwi / ESP32 a traves de EdgeService.
+              Datos recibidos desde Wokwi / ESP32 a través de EdgeService.
             </p>
           </div>
 

@@ -156,14 +156,14 @@ export function RealtimeVitalsCard() {
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-4xl font-bold text-foreground">{data.temp.toFixed(1)}</span>
-                  <span className="text-sm text-muted-foreground">C</span>
+                  <span className="text-sm text-muted-foreground">°C</span>
                 </div>
               </div>
 
               <div className="min-h-32 rounded-lg border border-blue-100 bg-blue-50/60 p-4">
                 <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-blue-700">
                   <Droplets className="h-5 w-5" />
-                  SpO2
+                  SpO₂
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-4xl font-bold text-foreground">{data.spo2}</span>

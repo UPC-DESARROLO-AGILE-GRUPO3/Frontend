@@ -29,8 +29,7 @@ import {
   CheckCircle2
 } from "lucide-react"
 import Link from "next/link"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
+import { formatLocalDate } from "@/lib/utils"
 
 export default function DoctorDetailsPage() {
   const { user } = useAuthContext()
@@ -52,14 +51,7 @@ export default function DoctorDetailsPage() {
     return age
   }
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "No especificado"
-    try {
-      return format(new Date(dateString), "dd MMM yyyy", { locale: es })
-    } catch {
-      return "Fecha inválida"
-    }
-  }
+  const formatDate = (dateString?: string) => formatLocalDate(dateString, { day: "2-digit", month: "short", year: "numeric" })
 
   if (isLoading) {
     return (
@@ -140,34 +132,34 @@ export default function DoctorDetailsPage() {
               </CardHeader>
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50">
-                    <div className="p-2 rounded-lg bg-primary/10">
+                  <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50 min-w-0">
+                    <div className="p-2 rounded-lg bg-primary/10 shrink-0">
                       <Mail className="h-5 w-5 text-primary" />
                     </div>
-                    <span className="text-sm font-bold">{doctor.email}</span>
+                    <span className="text-sm font-bold truncate" title={doctor.email}>{doctor.email}</span>
                   </div>
                   {doctor.phone && (
-                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50">
-                      <div className="p-2 rounded-lg bg-primary/10">
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50 min-w-0">
+                      <div className="p-2 rounded-lg bg-primary/10 shrink-0">
                         <Phone className="h-5 w-5 text-primary" />
                       </div>
-                      <span className="text-sm font-bold">{doctor.phone}</span>
+                      <span className="text-sm font-bold truncate">{doctor.phone}</span>
                     </div>
                   )}
                   {doctor.city && (
-                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50">
-                      <div className="p-2 rounded-lg bg-primary/10">
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50 min-w-0">
+                      <div className="p-2 rounded-lg bg-primary/10 shrink-0">
                         <MapPin className="h-5 w-5 text-primary" />
                       </div>
-                      <span className="text-sm font-bold">{doctor.city}</span>
+                      <span className="text-sm font-bold truncate">{doctor.city}</span>
                     </div>
                   )}
                   {doctor.birthDate && (
-                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50">
-                      <div className="p-2 rounded-lg bg-primary/10">
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border-2 border-border/50 min-w-0">
+                      <div className="p-2 rounded-lg bg-primary/10 shrink-0">
                         <Calendar className="h-5 w-5 text-primary" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-xs text-muted-foreground font-semibold block">Edad:</span>
                         <span className="text-sm font-bold">{calculateAge(doctor.birthDate)} años</span>
                       </div>

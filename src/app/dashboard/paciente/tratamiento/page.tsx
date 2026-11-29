@@ -14,6 +14,7 @@ import { treatments } from "@/lib/api"
 import type { TreatmentResponse, TreatmentSessionResponse } from "@/lib/api"
 import { isPatientUser } from "@/types/organization"
 import { Calendar, Clock, Pill, Activity, AlertCircle, Heart } from "lucide-react"
+import { formatLocalDate } from "@/lib/utils"
 
 const tipoNames: Record<string, string> = {
   CHEMOTHERAPY: "Quimioterapia",
@@ -32,10 +33,10 @@ const estadoNames: Record<string, string> = {
 }
 
 const estadoColors = {
-  ACTIVE: "bg-primary/20 text-primary-foreground",
-  PAUSED: "bg-primary/10 text-primary-foreground",
-  COMPLETED: "bg-muted text-muted-foreground",
-  SUSPENDED: "bg-muted/50 text-muted-foreground",
+  ACTIVE: "bg-emerald-100 text-emerald-800 border-emerald-300",
+  PAUSED: "bg-amber-100 text-amber-800 border-amber-300",
+  COMPLETED: "bg-muted text-muted-foreground border-border",
+  SUSPENDED: "bg-red-100 text-red-800 border-red-300",
 }
 
 export default function TratamientoPacientePage() {
@@ -122,12 +123,14 @@ export default function TratamientoPacientePage() {
       <DashboardLayout>
         <div className="space-y-8">
       {/* Header */}
-      <div className="space-y-2">
-        <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-          Mi Tratamiento
-        </h1>
-        <p className="text-muted-foreground text-lg">Información detallada sobre tu protocolo de tratamiento actual</p>
-        <Button asChild variant="outline">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Mi Tratamiento
+          </h1>
+          <p className="text-muted-foreground text-lg">Información detallada sobre tu protocolo de tratamiento actual</p>
+        </div>
+        <Button asChild variant="outline" className="border-2 h-11 px-6 hover:bg-primary hover:text-primary-foreground">
           <Link href="/dashboard/paciente/tratamiento/propuestas">Ver propuestas</Link>
         </Button>
       </div>
@@ -167,14 +170,14 @@ export default function TratamientoPacientePage() {
             <div className="space-y-2">
               <p className="text-sm font-semibold text-muted-foreground">Fecha de Inicio</p>
               <p className="text-foreground font-bold text-lg">
-                {new Date(treatment.startDate).toLocaleDateString('es-ES')}
+                {formatLocalDate(treatment.startDate, { day: "2-digit", month: "2-digit", year: "numeric" })}
               </p>
             </div>
             <div className="space-y-2">
               <p className="text-sm font-semibold text-muted-foreground">Próxima Sesión</p>
               <p className="text-foreground font-bold text-lg">
                 {treatment.nextSession 
-                  ? new Date(treatment.nextSession).toLocaleDateString('es-ES')
+                  ? formatLocalDate(treatment.nextSession, { day: "2-digit", month: "2-digit", year: "numeric" })
                   : 'Por programar'}
               </p>
             </div>
