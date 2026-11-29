@@ -226,8 +226,8 @@ export const DashboardLayout = memo(function DashboardLayout({ children }: Dashb
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <div className="hidden lg:block">
-                <h2 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              <div>
+                <h2 className="text-lg lg:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                   {userType === "organizacion" ? "Panel de Organización" : 
                    userType === "medico" ? "Panel Médico" : "Panel Paciente"}
                 </h2>
@@ -249,7 +249,13 @@ export const DashboardLayout = memo(function DashboardLayout({ children }: Dashb
                       <AvatarImage src="/hombre-62-a-os-profesional.jpg" alt="Usuario" />
                       <AvatarFallback className="bg-gradient-to-br from-primary/20 to-secondary/20">
                         {user?.type === 'ORGANIZATION' && 'organizationName' in user
-                          ? user.organizationName?.[0] || 'O'
+                          ? user.organizationName
+                              ?.split(/\s+/)
+                              .filter(Boolean)
+                              .slice(0, 2)
+                              .map((part) => part[0])
+                              .join('')
+                              .toUpperCase() || 'OG'
                           : user?.type === 'DOCTOR' && 'profile' in user
                           ? `${user.profile.firstName?.[0] || ''}${user.profile.lastName?.[0] || ''}`
                           : user?.type === 'PATIENT' && 'profile' in user

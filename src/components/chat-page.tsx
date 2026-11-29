@@ -39,8 +39,8 @@ function ChatWorkspace({ role }: { role: Role }) {
   const selected = conversations?.find((conversation) => conversation.peerId === selectedId) ?? conversations?.[0]
 
   return (
-    <section className="mx-auto max-w-5xl space-y-4">
-      <h1 className="text-3xl font-bold tracking-tight">Chat</h1>
+    <section className="space-y-6">
+      <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Chat</h1>
       {error ? (
         <div className="space-y-2 rounded-lg border p-4">
           <p role="alert">No pudimos cargar tus conversaciones.</p>

@@ -31,8 +31,8 @@
   --destructive: oklch(0.65 0.19 340); /* Modern pink */
   --destructive-foreground: oklch(1 0 0);
 
-  --border: oklch(0.90 0.005 260); /* Light border with subtle blue tint */
-  --input: oklch(1 0 0); /* White inputs */
+  --border: oklch(0.88 0.008 260); /* Visible subtle border */
+  --input: oklch(0.82 0.012 260); /* Visible input/checkbox border on white backgrounds */
   --ring: oklch(0.55 0.15 155 / 0.25); /* Teal ring with opacity */
 
   /* Chart colors using modern OnControl palette */
