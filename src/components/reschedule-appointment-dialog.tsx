@@ -36,7 +36,7 @@ export function RescheduleAppointmentDialog({ appointment, onCancel, onReschedul
     setError("")
     setAlternatives([])
     try {
-      const updated = await appointments.reschedule(appointment.id, new Date(date).toISOString())
+      const updated = await appointments.reschedule(appointment.id, format(new Date(date), "yyyy-MM-dd'T'HH:mm:ss"))
       onRescheduled(updated)
     } catch (err) {
       setError(err instanceof Error ? err.message : "No pudimos guardar el nuevo horario.")

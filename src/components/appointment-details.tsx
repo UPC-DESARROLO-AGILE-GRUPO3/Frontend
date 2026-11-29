@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ApiRequestError, appointments, type AppointmentResponse } from "@/lib/api"
+import { formatAppointmentType } from "@/lib/utils"
 
 const statuses: Record<AppointmentResponse["status"], string> = {
   SCHEDULED: "Programada",
@@ -35,11 +36,11 @@ export function AppointmentDetailsPage({ id, role }: { id: string; role: "DOCTOR
   return (
     <AuthGuard requiredRole={role}>
       <DashboardLayout>
-        <div className="mx-auto max-w-2xl space-y-5">
+        <div className="space-y-5">
           <Button asChild variant="outline">
             <Link href={backHref}><ArrowLeft aria-hidden="true" /> Volver a citas</Link>
           </Button>
-          <h1 className="text-3xl font-bold tracking-tight">Detalle de la cita</h1>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Detalle de la cita</h1>
           <AppointmentDetails key={id} id={id} />
         </div>
       </DashboardLayout>
@@ -87,12 +88,12 @@ function AppointmentDetails({ id }: { id: string }) {
   }
 
   const { appointment } = state
-  const type = appointment.type.toLocaleLowerCase("es-PE").replaceAll("_", " ")
+  const type = formatAppointmentType(appointment.type)
   return (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="capitalize">{type}</CardTitle>
+          <CardTitle>{type}</CardTitle>
           <Badge variant={appointment.status === "CANCELLED" ? "destructive" : "outline"}>
             {statuses[appointment.status]}
           </Badge>

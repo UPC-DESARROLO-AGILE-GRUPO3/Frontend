@@ -316,7 +316,7 @@ function asUtc(date: string): string {
 function normalizeAppointment(appointment: AppointmentResponse): AppointmentResponse {
   return {
     ...appointment,
-    appointmentDate: asUtc(appointment.appointmentDate),
+    // Backend stores and returns appointmentDate as LocalDateTime without zone; keep local wall-clock time.
     completedAt: appointment.completedAt ? asUtc(appointment.completedAt) : undefined,
     cancelledAt: appointment.cancelledAt ? asUtc(appointment.cancelledAt) : undefined,
   };
