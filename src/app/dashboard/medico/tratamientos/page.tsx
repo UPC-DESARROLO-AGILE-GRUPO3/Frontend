@@ -216,7 +216,7 @@ export default function TratamientosPage() {
         <CardHeader className="border-b bg-gradient-to-r from-muted/50 to-background">
           <CardTitle className="text-xl font-bold">Filtros de Búsqueda</CardTitle>
         </CardHeader>
-        <CardContent className="p-6">
+        <CardContent className="pt-2 px-6 pb-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />

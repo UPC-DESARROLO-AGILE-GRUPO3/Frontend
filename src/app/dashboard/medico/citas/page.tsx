@@ -20,6 +20,7 @@ import { appointments } from "@/lib/api"
 import type { AppointmentResponse } from "@/lib/api"
 import { isDoctorUser } from "@/types/organization"
 import { Search, Plus, MoreHorizontal, Eye, Calendar, Clock, MapPin, Check, CheckCircle, Loader2, X } from "lucide-react"
+import { formatAppointmentType } from "@/lib/utils"
 
 export default function AppointmentsPage() {
   const { user } = useAuthContext()
@@ -343,7 +344,7 @@ export default function AppointmentsPage() {
             <CardHeader className="border-b bg-gradient-to-r from-muted/50 to-background">
               <CardTitle className="text-xl font-bold">Filtros de Búsqueda</CardTitle>
             </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="pt-2 px-6 pb-6">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="relative flex-1">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -450,7 +451,7 @@ export default function AppointmentsPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="border-2 font-semibold">{appointment.type}</Badge>
+                          <Badge variant="outline" className="border-2 font-semibold">{formatAppointmentType(appointment.type)}</Badge>
                         </TableCell>
                         <TableCell className="font-semibold">{appointment.durationMinutes} min</TableCell>
                         <TableCell>

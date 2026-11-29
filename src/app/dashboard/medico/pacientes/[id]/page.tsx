@@ -28,12 +28,10 @@ import {
   Clock,
   AlertTriangle,
   Shield,
-  Edit,
   Stethoscope
 } from "lucide-react"
 import Link from "next/link"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
+import { formatAppointmentStatus, formatAppointmentType, formatLocalDate, formatTreatmentStatus, formatTreatmentType } from "@/lib/utils"
 import { PatientVitalsHistory } from '@/components/dashboard/doctor/PatientVitalsHistory';
 import { PatientLatestVitals } from '@/components/dashboard/doctor/PatientLatestVitals';
 
@@ -82,7 +80,7 @@ export default function PatientDetailsPage() {
               .catch(() => [])
             : Promise.resolve([]),
           treatments.getDoctorTreatments(doctorProfileId)
-            .then(data => data.filter(t => Number(t.patientProfileId) === patientProfileId))
+            .then(data => data.filter(t => t.patientId === patientProfileId || t.patientProfileId === patientData.profileId))
             .catch(() => []),
           medicalHistory.getHistory(patientProfileId)
             .catch(() => []),
@@ -118,14 +116,7 @@ export default function PatientDetailsPage() {
     return age
   }
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "No especificado"
-    try {
-      return format(new Date(dateString), "dd MMM yyyy", { locale: es })
-    } catch {
-      return "Fecha inválida"
-    }
-  }
+  const formatDate = (dateString?: string) => formatLocalDate(dateString, { day: "2-digit", month: "short", year: "numeric" })
 
   const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
     switch (status?.toUpperCase()) {
@@ -252,10 +243,10 @@ export default function PatientDetailsPage() {
                       </CardDescription>
                     </div>
                   </div>
-                  <Link href={`/dashboard/medico/pacientes/${patient.id}/editar`}>
+                  <Link href={`/dashboard/medico/citas/nueva?patientId=${patient.id}`}>
                     <Button variant="outline" size="sm">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Editar
+                      <Calendar className="mr-2 h-4 w-4" />
+                      Nueva Cita
                     </Button>
                   </Link>
                 </div>
@@ -296,7 +287,9 @@ export default function PatientDetailsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-muted-foreground">Tratamientos Activos</p>
-                    <p className="text-2xl font-bold">{patient.activeTreatments}</p>
+                    <p className="text-2xl font-bold">
+                      {patient.activeTreatments ?? treatmentsData.filter(t => t.status?.toUpperCase() === "ACTIVE" || t.status?.toUpperCase() === "ACTIVO").length}
+                    </p>
                   </div>
                   <Activity className="h-8 w-8 text-primary" />
                 </div>
@@ -307,7 +300,9 @@ export default function PatientDetailsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-muted-foreground">Citas Próximas</p>
-                    <p className="text-2xl font-bold">{patient.upcomingAppointments}</p>
+                    <p className="text-2xl font-bold">
+                      {patient.upcomingAppointments ?? appointmentsData.filter(a => !["CANCELLED", "CANCELADA", "COMPLETED", "COMPLETADA"].includes(a.status?.toUpperCase() ?? "")).length}
+                    </p>
                   </div>
                   <Calendar className="h-8 w-8 text-primary" />
                 </div>
@@ -533,9 +528,9 @@ export default function PatientDetailsPage() {
                               <div className="space-y-3 flex-1">
                                 <div className="flex items-center gap-3">
                                   <Badge className={`${getAppointmentStatusColor(appointment.status)} border-2 font-semibold`}>
-                                    {appointment.status}
+                                    {formatAppointmentStatus(appointment.status)}
                                   </Badge>
-                                  <Badge variant="outline" className="border-2 font-semibold">{appointment.type}</Badge>
+                                  <Badge variant="outline" className="border-2 font-semibold">{formatAppointmentType(appointment.type)}</Badge>
                                 </div>
                                 <div className="flex items-center gap-4 text-sm">
                                   <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
@@ -605,11 +600,11 @@ export default function PatientDetailsPage() {
                               <div className="space-y-4">
                                 <div className="flex items-start justify-between gap-4">
                                   <div className="flex-1">
-                                    <h4 className="text-lg font-bold mb-1">{treatment.type}</h4>
+                                    <h4 className="text-lg font-bold mb-1">{formatTreatmentType(treatment.type)}</h4>
                                     <p className="text-sm font-medium text-muted-foreground">{treatment.protocol}</p>
                                   </div>
                                   <Badge variant={getStatusBadgeVariant(treatment.status)} className="border-2 font-semibold">
-                                    {treatment.status}
+                                    {formatTreatmentStatus(treatment.status)}
                                   </Badge>
                                 </div>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

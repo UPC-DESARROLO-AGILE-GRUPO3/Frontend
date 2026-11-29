@@ -34,6 +34,7 @@ import {
 import Link from "next/link"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
+import { formatLocalDate, formatTreatmentStatus, formatTreatmentType } from "@/lib/utils"
 
 export default function TreatmentDetailsPage() {
   const { user } = useAuthContext()
@@ -92,14 +93,7 @@ export default function TreatmentDetailsPage() {
     loadTreatmentData()
   }, [doctorProfileId, treatmentId])
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "No especificado"
-    try {
-      return format(new Date(dateString), "dd MMM yyyy", { locale: es })
-    } catch {
-      return "Fecha inválida"
-    }
-  }
+  const formatDate = (dateString?: string) => formatLocalDate(dateString, { day: "2-digit", month: "short", year: "numeric" })
 
   const formatDateTime = (dateString?: string) => {
     if (!dateString) return "No especificado"
@@ -207,11 +201,11 @@ export default function TreatmentDetailsPage() {
                       <div className="p-3 rounded-lg bg-primary/10">
                         <Activity className="h-7 w-7 text-primary" />
                       </div>
-                      {treatment.type}
+                      {formatTreatmentType(treatment.type)}
                     </CardTitle>
                     <CardDescription className="flex items-center gap-3 text-base">
                       <Badge variant={getStatusBadgeVariant(treatment.status)} className="border-2 font-semibold">
-                        {treatment.status}
+                        {formatTreatmentStatus(treatment.status)}
                       </Badge>
                       <span className="text-base font-semibold">Protocolo: {treatment.protocol}</span>
                     </CardDescription>
@@ -351,7 +345,7 @@ export default function TreatmentDetailsPage() {
                   <CardContent className="p-6 space-y-4">
                     <div className="p-3 bg-muted/50 rounded-xl border-2 border-border/50">
                       <p className="text-sm font-semibold text-muted-foreground mb-1">Tipo de Tratamiento</p>
-                      <p className="text-base font-bold">{treatment.type}</p>
+                      <p className="text-base font-bold">{formatTreatmentType(treatment.type)}</p>
                     </div>
                     <div className="p-3 bg-muted/50 rounded-xl border-2 border-border/50">
                       <p className="text-sm font-semibold text-muted-foreground mb-1">Protocolo</p>
@@ -360,7 +354,7 @@ export default function TreatmentDetailsPage() {
                     <div className="p-3 bg-muted/50 rounded-xl border-2 border-border/50">
                       <p className="text-sm font-semibold text-muted-foreground mb-1">Estado</p>
                       <Badge variant={getStatusBadgeVariant(treatment.status)} className="border-2 font-semibold">
-                        {treatment.status}
+                        {formatTreatmentStatus(treatment.status)}
                       </Badge>
                     </div>
                     <div className="p-3 bg-muted/50 rounded-xl border-2 border-border/50">

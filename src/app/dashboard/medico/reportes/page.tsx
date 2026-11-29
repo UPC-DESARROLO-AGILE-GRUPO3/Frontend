@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Loading } from "@/components/loading"
 import { useAuthContext } from "@/contexts/auth-context"
-import { reports } from "@/lib/api"
+import { appointments, doctors, reports, treatments } from "@/lib/api"
+import { formatLocalDate, parseLocalDate, pluralize } from "@/lib/utils"
 import type { 
   DoctorReportsResponse, 
   PatientsByMonthResponse, 
@@ -52,6 +53,7 @@ const dayNames: Record<string, string> = {
 export default function ReportesPage() {
   const { user } = useAuthContext()
   const doctorProfileId = user && isDoctorUser(user) ? user.profile.id : null
+  const doctorAccountProfileId = user && isDoctorUser(user) ? user.profile.accountProfileId : null
   const [overview, setOverview] = useState<DoctorReportsResponse | null>(null)
   const [patientsByMonth, setPatientsByMonth] = useState<PatientsByMonthResponse | null>(null)
   const [treatmentsByType, setTreatmentsByType] = useState<TreatmentsByTypeResponse | null>(null)
@@ -68,18 +70,95 @@ export default function ReportesPage() {
         setIsLoading(true)
         setError(null)
 
-        // Load all report data in parallel
-        const [overviewData, monthData, typeData, dayData] = await Promise.all([
+        // Load all report data and real fallback collections in parallel
+        const [overviewData, monthData, typeData, dayData, patientsList, treatmentsList, appointmentsList] = await Promise.all([
           reports.getDoctorOverview(doctorProfileId).catch(() => null),
           reports.getPatientsByMonth(doctorProfileId, 6).catch(() => ({ data: [] })),
           reports.getTreatmentsByType(doctorProfileId).catch(() => ({ data: [] })),
-          reports.getAppointmentsByDay(doctorProfileId).catch(() => ({ data: [] }))
+          reports.getAppointmentsByDay(doctorProfileId).catch(() => ({ data: [] })),
+          doctors.getPatients(doctorProfileId).catch(() => []),
+          treatments.getDoctorTreatments(doctorProfileId).catch(() => []),
+          doctorAccountProfileId
+            ? appointments.getDoctorAppointments(doctorAccountProfileId).catch(() => [])
+            : Promise.resolve([])
         ])
 
-        setOverview(overviewData)
-        setPatientsByMonth(monthData)
-        setTreatmentsByType(typeData)
-        setAppointmentsByDay(dayData)
+        const now = new Date()
+        const monthAppointments = appointmentsList.filter((apt) => {
+          const d = parseLocalDate(apt.appointmentDate)
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+        }).length
+
+        const normalizedOverview = overviewData
+          ? {
+              ...overviewData,
+              patients: {
+                ...overviewData.patients,
+                total: overviewData.patients.total || patientsList.length,
+                active: overviewData.patients.active || patientsList.filter((p) => p.isActive).length,
+              },
+              treatments: {
+                ...overviewData.treatments,
+                active: overviewData.treatments.active || treatmentsList.filter((t) => t.status?.toUpperCase() === "ACTIVE").length,
+              },
+              appointments: {
+                ...overviewData.appointments,
+                totalMonth: overviewData.appointments.totalMonth || monthAppointments,
+              },
+            }
+          : null
+
+        const resolvedPatientsByMonth: PatientsByMonthResponse =
+          monthData?.data && monthData.data.length > 0
+            ? monthData
+            : patientsList.length > 0
+              ? {
+                  data: [
+                    {
+                      month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+                      monthName: formatLocalDate(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`, { month: "long" }),
+                      count: patientsList.length,
+                    },
+                  ],
+                }
+              : { data: [] }
+
+        const resolvedTreatmentsByType: TreatmentsByTypeResponse =
+          typeData?.data && typeData.data.length > 0
+            ? typeData
+            : treatmentsList.length > 0
+              ? {
+                  data: Array.from(
+                    treatmentsList.reduce((acc, item) => {
+                      acc.set(item.type, (acc.get(item.type) ?? 0) + 1)
+                      return acc
+                    }, new Map<string, number>()).entries()
+                  ).map(([type, count]) => ({
+                    type,
+                    count,
+                    percentage: (count / treatmentsList.length) * 100,
+                  })),
+                }
+              : { data: [] }
+
+        const dayKeys = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] as const
+        const resolvedAppointmentsByDay: AppointmentsByDayResponse =
+          dayData?.data && dayData.data.length > 0
+            ? dayData
+            : appointmentsList.length > 0
+              ? {
+                  data: dayKeys.map((day, idx) => {
+                    const jsDay = (idx + 1) % 7
+                    const count = appointmentsList.filter((apt) => parseLocalDate(apt.appointmentDate).getDay() === jsDay).length
+                    return { day, dayName: dayNames[day], count }
+                  }),
+                }
+              : { data: [] }
+
+        setOverview(normalizedOverview)
+        setPatientsByMonth(resolvedPatientsByMonth)
+        setTreatmentsByType(resolvedTreatmentsByType)
+        setAppointmentsByDay(resolvedAppointmentsByDay)
       } catch (err) {
         console.error('Error loading reports:', err)
         setError('Error al cargar los reportes')
@@ -89,7 +168,7 @@ export default function ReportesPage() {
     }
 
     loadReports()
-  }, [doctorProfileId])
+  }, [doctorProfileId, doctorAccountProfileId])
 
   const generarReporte = () => {
     console.log("Generando reporte:", { periodoSeleccionado })
@@ -256,7 +335,7 @@ export default function ReportesPage() {
                         <div key={index} className="space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-bold">{item.monthName}</span>
-                            <span className="text-sm text-muted-foreground font-semibold">{item.count} pacientes</span>
+                            <span className="text-sm text-muted-foreground font-semibold">{item.count} {pluralize(item.count, "paciente", "pacientes")}</span>
                           </div>
                           <div className="w-full bg-muted rounded-full h-3 border-2 border-border/50">
                             <div

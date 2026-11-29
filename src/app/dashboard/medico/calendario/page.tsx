@@ -17,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import Link from "next/link"
 import { format, addDays, startOfWeek, addWeeks, subWeeks, isSameDay, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
+import { formatAppointmentStatus, formatAppointmentType } from "@/lib/utils"
 
 export default function CalendarPage() {
   const { user } = useAuthContext()
@@ -75,22 +76,29 @@ export default function CalendarPage() {
   }
 
   const getStatusColor = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case 'confirmada':
-        return 'bg-primary/20 text-primary-foreground border-primary/30'
-      case 'programada':
-        return 'bg-primary/10 text-primary-foreground border-primary/20'
-      case 'completada':
-        return 'bg-muted text-muted-foreground border-muted'
-      case 'cancelada':
-        return 'bg-muted text-muted-foreground border-border'
+    switch (status?.toUpperCase()) {
+      case 'CONFIRMED':
+      case 'CONFIRMADA':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      case 'SCHEDULED':
+      case 'RESCHEDULED':
+      case 'PROGRAMADA':
+        return 'bg-blue-50 text-blue-700 border-blue-200'
+      case 'IN_PROGRESS':
+        return 'bg-amber-50 text-amber-700 border-amber-200'
+      case 'COMPLETED':
+      case 'COMPLETADA':
+        return 'bg-primary/10 text-primary border-primary/30'
+      case 'CANCELLED':
+      case 'CANCELADA':
+        return 'bg-red-50 text-red-700 border-red-200'
       default:
-        return 'bg-muted text-muted-foreground border-muted'
+        return 'bg-muted text-muted-foreground border-border'
     }
   }
 
   const renderWeekView = () => {
-    const startWeek = startOfWeek(currentDate)
+    const startWeek = startOfWeek(currentDate, { weekStartsOn: 1 })
     const days = Array.from({ length: 7 }, (_, i) => addDays(startWeek, i))
 
     return (
@@ -157,9 +165,9 @@ export default function CalendarPage() {
                       </span>
                     </div>
                     <p className="font-semibold truncate">{appointment.patientName}</p>
-                    <p className="text-muted-foreground truncate text-xs">{appointment.type}</p>
+                    <p className="text-muted-foreground truncate text-xs">{formatAppointmentType(appointment.type)}</p>
                     <Badge className={`text-xs border ${getStatusColor(appointment.status)} font-semibold mt-1`}>
-                      {appointment.status}
+                      {formatAppointmentStatus(appointment.status)}
                     </Badge>
                   </div>
                 ))}
@@ -179,8 +187,8 @@ export default function CalendarPage() {
   const renderMonthView = () => {
     const startMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1)
     const endMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0)
-    const startWeek = startOfWeek(startMonth)
-    const endWeek = startOfWeek(addDays(endMonth, 7))
+    const startWeek = startOfWeek(startMonth, { weekStartsOn: 1 })
+    const endWeek = startOfWeek(addDays(endMonth, 7), { weekStartsOn: 1 })
     
     const weeks = []
     let currentWeek = startWeek
@@ -244,7 +252,7 @@ export default function CalendarPage() {
                         </div>
                         <p className="font-semibold truncate">{appointment.patientName}</p>
                         <Badge className={`text-xs border ${getStatusColor(appointment.status)} font-semibold mt-0.5`}>
-                          {appointment.status}
+                          {formatAppointmentStatus(appointment.status)}
                         </Badge>
                       </div>
                     ))}
@@ -330,7 +338,7 @@ export default function CalendarPage() {
                 </div>
                   <h2 className="text-xl font-bold">
                     {view === 'week' 
-                      ? `${format(startOfWeek(currentDate), 'd MMM', { locale: es })} - ${format(addDays(startOfWeek(currentDate), 6), 'd MMM yyyy', { locale: es })}`
+                      ? `${format(startOfWeek(currentDate, { weekStartsOn: 1 }), 'd MMM', { locale: es })} - ${format(addDays(startOfWeek(currentDate, { weekStartsOn: 1 }), 6), 'd MMM yyyy', { locale: es })}`
                       : format(currentDate, 'MMMM yyyy', { locale: es })
                     }
                   </h2>
@@ -346,7 +354,7 @@ export default function CalendarPage() {
                 </Select>
               </div>
             </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="pt-2 px-6 pb-6">
               {view === 'week' ? renderWeekView() : renderMonthView()}
             </CardContent>
           </Card>
@@ -376,7 +384,7 @@ export default function CalendarPage() {
                         <div className="flex-1">
                           <p className="font-bold text-lg">{appointment.patientName}</p>
                           <p className="text-sm text-muted-foreground font-medium">
-                            {appointment.type} • {appointment.durationMinutes} min
+                            {formatAppointmentType(appointment.type)} • {appointment.durationMinutes} min
                           </p>
                           {appointment.location && (
                             <div className="flex items-center text-xs text-muted-foreground font-medium mt-1">
@@ -392,7 +400,7 @@ export default function CalendarPage() {
                             {format(parseISO(appointment.appointmentDate), 'HH:mm')}
                           </p>
                           <Badge className={`${getStatusColor(appointment.status)} border-2 font-semibold`}>
-                            {appointment.status}
+                            {formatAppointmentStatus(appointment.status)}
                           </Badge>
                         </div>
                         <DropdownMenu>

@@ -1,6 +1,9 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
+import { doctors } from "@/lib/api"
+import { formatAppointmentType, pluralize } from "@/lib/utils"
 import { AuthGuard } from "@/components/auth-guard-updated"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { Button } from "@/components/ui/button"
@@ -25,6 +28,25 @@ export default function MedicoDashboard() {
   const doctorProfileId = user && isDoctorUser(user) ? user.profile.id : null
 
   const { dashboard, isLoading, error, refetch } = useDoctorDashboard(doctorProfileId)
+  const [symptomTotals, setSymptomTotals] = useState<{ total: number; critical: number } | null>(null)
+
+  useEffect(() => {
+    if (!doctorProfileId || !dashboard || (dashboard.totalSymptomsReported ?? 0) > 0 || dashboard.patients.length === 0) {
+      return
+    }
+    let cancelled = false
+    Promise.all(
+      dashboard.patients.map((p) => doctors.getPatientSymptoms(doctorProfileId, p.id).catch(() => []))
+    ).then((lists) => {
+      if (cancelled) return
+      const all = lists.flat()
+      const critical = all.filter(
+        (s) => s.requiresMedicalAttention || ["SEVERE", "SEVERA", "SEVERO", "CRITICAL", "CRÍTICO", "CRITICO"].includes(s.severity?.toUpperCase() ?? "")
+      ).length
+      setSymptomTotals({ total: all.length, critical })
+    })
+    return () => { cancelled = true }
+  }, [doctorProfileId, dashboard])
 
   if (isLoading) {
     return (
@@ -109,7 +131,7 @@ export default function MedicoDashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                  {dashboard.activePatients} activos
+                  {dashboard.activePatients} {pluralize(dashboard.activePatients, "activo", "activos")}
                 </p>
               </CardContent>
             </Card>
@@ -128,7 +150,7 @@ export default function MedicoDashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                  {dashboard.completedAppointments} completadas
+                  {dashboard.completedAppointments} {pluralize(dashboard.completedAppointments, "completada", "completadas")}
                 </p>
               </CardContent>
             </Card>
@@ -162,11 +184,12 @@ export default function MedicoDashboard() {
               </CardHeader>
               <CardContent className="relative z-10">
                 <div className="text-3xl font-bold text-foreground mb-1">
-                  {dashboard.totalSymptomsReported}
+                  {(dashboard.totalSymptomsReported ?? 0) > 0 ? dashboard.totalSymptomsReported : (symptomTotals?.total ?? 0)}
                 </div>
                 <p className="text-xs text-destructive font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse"></span>
-                  {dashboard.criticalSymptoms} críticos
+                  {(dashboard.totalSymptomsReported ?? 0) > 0 ? dashboard.criticalSymptoms : (symptomTotals?.critical ?? 0)}{" "}
+                  {pluralize((dashboard.totalSymptomsReported ?? 0) > 0 ? dashboard.criticalSymptoms : (symptomTotals?.critical ?? 0), "crítico", "críticos")}
                 </p>
               </CardContent>
             </Card>
@@ -201,7 +224,7 @@ export default function MedicoDashboard() {
                   Próximas Citas
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  {dashboard.upcomingAppointmentsList.length} citas próximas
+                  {dashboard.upcomingAppointmentsList.length} {pluralize(dashboard.upcomingAppointmentsList.length, "cita próxima", "citas próximas")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6">
@@ -234,7 +257,7 @@ export default function MedicoDashboard() {
                           <div className="flex-1">
                             <p className="font-bold text-lg">{appointment.patientName}</p>
                             <p className="text-sm text-muted-foreground font-medium">
-                              {appointment.type} • {appointment.durationMinutes} min
+                              {formatAppointmentType(appointment.type)} • {appointment.durationMinutes} min
                             </p>
                           </div>
                         </div>
@@ -278,7 +301,7 @@ export default function MedicoDashboard() {
                   Mis Pacientes
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  {dashboard.patients.length} pacientes registrados
+                  {dashboard.patients.length} {pluralize(dashboard.patients.length, "paciente registrado", "pacientes registrados")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6">
@@ -394,7 +417,7 @@ export default function MedicoDashboard() {
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-muted-foreground">Pacientes</p>
                   <p className="font-bold text-lg">
-                    {dashboard.totalPatients || 0} registrados
+                    {dashboard.totalPatients || 0} {pluralize(dashboard.totalPatients || 0, "registrado", "registrados")}
                   </p>
                 </div>
                 <div className="space-y-1">
