@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { OnControlLogo } from '@/components/oncontrol-logo';
-import { Building2, MapPin, Mail, Lock, Globe, Phone, FileText, CheckCircle2, Users, Shield } from 'lucide-react';
+import { Building2, MapPin, Mail, Lock, Globe, Phone, FileText, CheckCircle2, Users, Shield, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { auth } from '@/lib/api';
 import type { RegisterOrganizationRequest } from '@/lib/api';
@@ -119,36 +119,36 @@ export default function RegisterPage() {
         </div>
 
         {/* Contenido visual */}
-        <div className="relative z-10 flex flex-col justify-center px-12 text-white">
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-6">
+        <div className="relative z-10 flex flex-col justify-center px-12 py-8 overflow-y-auto text-white">
+          <div className="mb-5">
+            <div className="flex items-center gap-3 mb-4">
               <div className="relative">
                 <svg
                   className="text-4xl text-white"
                   viewBox="0 0 24 24"
                   fill="currentColor"
-                  width="2em"
-                  height="2em"
+                  width="1.75em"
+                  height="1.75em"
                 >
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                 </svg>
               </div>
-              <span className="text-4xl font-bold">
+              <span className="text-3xl font-bold">
                 <span className="text-white">ONCO</span>
                 <span className="text-white/90">NTROL</span>
               </span>
             </div>
           </div>
           
-          <h1 className="text-4xl font-bold mb-4 leading-tight">
+          <h1 className="text-3xl xl:text-4xl font-bold mb-3 leading-tight">
             Únete a OnControl
           </h1>
-          <p className="text-xl text-white/90 mb-12">
+          <p className="text-lg xl:text-xl text-white/90 mb-8">
             Registra tu organización y comienza a gestionar tratamientos oncológicos
           </p>
 
           {/* Características */}
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div className="flex items-start gap-4">
               <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
                 <Building2 className="h-6 w-6" />
@@ -289,10 +289,10 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <Label htmlFor="country">País *</Label>
                 <div className="relative">
-                  <Globe className="absolute left-3 top-3 h-5 w-5 text-muted-foreground z-10" />
+                  <Globe className="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-muted-foreground z-10" />
                   <select
                     id="country"
-                    className="flex h-12 w-full rounded-md border border-input bg-background pl-11 pr-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-full appearance-none rounded-md border border-input bg-background pl-11 pr-10 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     value={formData.country}
                     onChange={(e) => handleCountryChange(e.target.value)}
                     required
@@ -304,15 +304,16 @@ export default function RegisterPage() {
                       </option>
                     ))}
                   </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="city">Ciudad *</Label>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-3 h-5 w-5 text-muted-foreground z-10" />
+                  <MapPin className="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-muted-foreground z-10" />
                   <select
                     id="city"
-                    className="flex h-12 w-full rounded-md border border-input bg-background pl-11 pr-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-full appearance-none rounded-md border border-input bg-background pl-11 pr-10 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     value={formData.city}
                     onChange={(e) => setFormData(prev => ({ ...prev, city: e.target.value }))}
                     disabled={!selectedCountry}
@@ -325,6 +326,7 @@ export default function RegisterPage() {
                       </option>
                     ))}
                   </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </div>
               </div>
             </div>

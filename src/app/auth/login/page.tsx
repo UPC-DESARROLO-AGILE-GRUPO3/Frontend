@@ -174,6 +174,7 @@ export default function LoginPage() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="tu@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -190,6 +191,7 @@ export default function LoginPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="Tu contraseña"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -243,16 +245,11 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-8 text-center text-xs text-muted-foreground">
-            <p>Al iniciar sesión, aceptas nuestros</p>
-            <div className="space-x-2 mt-1">
-              <Link href="#" className="hover:underline">
-                Términos de Servicio
-              </Link>
-              <span>y</span>
-              <Link href="#" className="hover:underline">
-                Política de Privacidad
-              </Link>
-            </div>
+            <p>
+              Al iniciar sesión, aceptas nuestros{" "}
+              <span className="font-medium text-foreground/80">Términos de Servicio</span> y{" "}
+              <span className="font-medium text-foreground/80">Política de Privacidad</span>.
+            </p>
           </div>
         </div>
       </div>
