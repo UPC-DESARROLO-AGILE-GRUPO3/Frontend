@@ -260,6 +260,9 @@ export type AppNotification = {
 } | {
   type: 'TREATMENT_PROPOSED' | 'TREATMENT_ACCEPTED' | 'TREATMENT_REJECTED';
   proposalId: number;
+} | {
+  type: 'IOT_EMERGENCY';
+  patientId?: number;
 });
 
 export interface NotificationInbox {

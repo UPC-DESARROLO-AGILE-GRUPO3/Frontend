@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { usePatientHistory } from '@/hooks/use-edge-service';
@@ -18,6 +19,12 @@ interface PatientLatestVitalsProps {
 export function PatientLatestVitals({ deviceId, data, onRefresh, isRefreshing }: PatientLatestVitalsProps) {
   const { history, isLoading: historyLoading, error: historyError, refresh: refreshHistory } = usePatientHistory(deviceId);
   const latest = data ?? history[0] ?? null;
+  const [staleCutoff, setStaleCutoff] = useState(() => Date.now() - 10 * 60 * 1000);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setStaleCutoff(Date.now() - 10 * 60 * 1000), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   if (!deviceId && !data) return null;
 
@@ -37,6 +44,7 @@ export function PatientLatestVitals({ deviceId, data, onRefresh, isRefreshing }:
 
   const timeAgo = latest ? parseDate(latest.timestamp) : null;
   const currentDeviceId = deviceId || latest?.device_id || 'Desconocido';
+  const isStale = timeAgo ? timeAgo.getTime() < staleCutoff : false;
 
   return (
     <Card className={`relative border-none shadow-xl overflow-hidden ${latest?.is_critical ? 'bg-red-900 from-red-800 to-red-900 border-red-700' : 'bg-gradient-to-r from-slate-900 to-slate-800 text-white'}`}>
@@ -94,7 +102,14 @@ export function PatientLatestVitals({ deviceId, data, onRefresh, isRefreshing }:
                 <span>No hay datos recientes para este dispositivo.</span>
             </div>
         ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-4">
+              {isStale && (
+                <div role="status" className="flex items-center gap-2 rounded-lg border border-amber-400/50 bg-amber-500/20 px-4 py-2.5 text-sm text-amber-100">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span>Sin lecturas recientes (más de 10 minutos sin datos nuevos del sensor).</span>
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* BPM Card */}
                 <div className={`rounded-2xl p-4 border backdrop-blur-sm hover:bg-white/10 transition-colors ${latest.is_critical ? 'bg-red-500/20 border-red-400 text-red-100' : 'bg-white/5 border-white/5'}`}>
                     <div className="flex justify-between items-start mb-2">
@@ -156,6 +171,7 @@ export function PatientLatestVitals({ deviceId, data, onRefresh, isRefreshing }:
                         </div>
                     );
                 })()}
+              </div>
             </div>
         )}
       </CardContent>

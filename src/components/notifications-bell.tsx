@@ -17,6 +17,7 @@ const titles: Record<AppNotification["type"], string> = {
   TREATMENT_PROPOSED: "Propuesta de tratamiento",
   TREATMENT_ACCEPTED: "Propuesta de tratamiento aceptada",
   TREATMENT_REJECTED: "Propuesta de tratamiento rechazada",
+  IOT_EMERGENCY: "Alerta crítica de signos vitales IoT",
 }
 
 const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" })
@@ -222,8 +223,10 @@ export function NotificationsBell({ appointmentsHref, treatmentProposalsHref }: 
                   <Button asChild variant="link" className="h-8 p-0">
                     <Link href={"proposalId" in item
                       ? `${treatmentProposalsHref}/${item.proposalId}`
-                      : `${appointmentsHref}/${item.appointmentId}`} onClick={() => setOpen(false)}>
-                      {"proposalId" in item ? "Ver propuesta" : "Ver cita"}
+                      : item.type === "IOT_EMERGENCY"
+                        ? `/dashboard/medico/pacientes${"patientId" in item && item.patientId ? `/${item.patientId}` : ""}`
+                        : `${appointmentsHref}/${item.appointmentId}`} onClick={() => setOpen(false)}>
+                      {"proposalId" in item ? "Ver propuesta" : item.type === "IOT_EMERGENCY" ? "Ver paciente" : "Ver cita"}
                     </Link>
                   </Button>
                   {!item.readAt && (

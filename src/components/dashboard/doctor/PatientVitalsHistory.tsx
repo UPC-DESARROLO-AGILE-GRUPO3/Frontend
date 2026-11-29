@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { usePatientHistory } from '@/hooks/use-edge-service';
-import { Loader2, Search, RefreshCw, Activity, Thermometer, Droplets, Siren, CheckCircle2 } from 'lucide-react';
+import { Loader2, Search, RefreshCw, Activity, Thermometer, Droplets, Siren, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { format, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -30,7 +30,13 @@ interface PatientVitalsHistoryProps {
 export function PatientVitalsHistory({ initialDeviceId = '' }: PatientVitalsHistoryProps) {
   const [deviceIdFilter, setDeviceIdFilter] = useState(initialDeviceId);
   const [targetId, setTargetId] = useState(initialDeviceId);
-  
+  const [staleCutoff, setStaleCutoff] = useState(() => Date.now() - 10 * 60 * 1000);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setStaleCutoff(Date.now() - 10 * 60 * 1000), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const { history, isLoading, error, refresh } = usePatientHistory(targetId);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -108,6 +114,14 @@ export function PatientVitalsHistory({ initialDeviceId = '' }: PatientVitalsHist
   }, [history]);
 
 
+  const latestTimestampMs = chartData.length > 0 ? chartData[chartData.length - 1].fullDate : null;
+  const hasStaleData = Boolean(
+    !isLoading &&
+    !error &&
+    targetId &&
+    (chartData.length === 0 || (latestTimestampMs && latestTimestampMs < staleCutoff))
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -132,6 +146,13 @@ export function PatientVitalsHistory({ initialDeviceId = '' }: PatientVitalsHist
       {error && (
           <div className="p-4 text-red-500 bg-red-50 rounded-md border border-red-200">
             Error: {error.message}
+          </div>
+      )}
+
+      {hasStaleData && (
+          <div role="status" className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+            <span>Sin datos recientes del sensor en los últimos 10 minutos para este dispositivo.</span>
           </div>
       )}
 
